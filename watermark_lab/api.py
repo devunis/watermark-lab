@@ -5,7 +5,7 @@ from typing import Any, Callable, Dict, Literal, Optional
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from .attacks import (
     add_noise,
@@ -40,6 +40,7 @@ class BenchmarkRequest(DetectRequest):
     synonym_probability: float = Field(default=0.25, ge=0, le=1)
     noise_probability: float = Field(default=0.05, ge=0, le=1)
     truncation_fraction: float = Field(default=0.75, gt=0, le=1)
+    authorized_self_test: StrictBool = False
 
 
 class StressTestRequest(BenchmarkRequest):
@@ -47,7 +48,14 @@ class StressTestRequest(BenchmarkRequest):
     sentence_mode: Literal["reverse", "rotate"] = "reverse"
     replacement_map: Dict[str, str] = Field(default_factory=dict, max_length=50)
     attack_seed: int = 0
-    authorized_self_test: bool = False
+
+
+def require_self_owned_test(authorized: bool) -> None:
+    if not authorized:
+        raise HTTPException(
+            status_code=400,
+            detail="Confirm that this is a self-owned watermark durability test.",
+        )
 
 
 def create_app(
@@ -122,6 +130,7 @@ def create_app(
 
     @app.post("/benchmark")
     def benchmark(request: BenchmarkRequest):
+        require_self_owned_test(request.authorized_self_test)
         tokenizer = tokenizer_for(request.model_name)
         attacks = {
             "synonym": lambda value: replace_synonyms(value, request.synonym_probability),
@@ -133,11 +142,7 @@ def create_app(
 
     @app.post("/stress-test")
     def stress_test(request: StressTestRequest):
-        if not request.authorized_self_test:
-            raise HTTPException(
-                status_code=400,
-                detail="Confirm that this is a self-owned watermark durability test.",
-            )
+        require_self_owned_test(request.authorized_self_test)
         tokenizer = tokenizer_for(request.model_name)
         transformed = apply_attack(request)
         before = detector.detect_text(request.text, tokenizer).as_dict()
