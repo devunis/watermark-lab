@@ -94,6 +94,7 @@ function replacementMap() {
 }
 
 function stressPayload() {
+  if (!$("authorized").checked) throw new Error("자체 워터마크 테스트 확인란을 선택하세요.");
   const text = sharedText();
   if (!text) throw new Error("먼저 생성하거나 검사할 텍스트를 입력하세요.");
   const intensity = Number($("intensity").value) / 100;
@@ -110,7 +111,6 @@ function stressPayload() {
 }
 
 $("stressButton").addEventListener("click", () => withBusy($("stressButton"), "내구성 측정 중…", async () => {
-  if (!$("authorized").checked) throw new Error("자체 워터마크 테스트 확인란을 선택하세요.");
   const data = await api("/stress-test", stressPayload());
   $("scoreCompare").classList.remove("hidden");
   $("beforeScore").textContent = Number(data.before.z_score).toFixed(2);

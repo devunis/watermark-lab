@@ -45,7 +45,7 @@ export WATERMARK_SECRET='use-a-private-random-secret'
 uvicorn watermark_lab.api:app --reload
 ```
 
-Then open `http://127.0.0.1:8000` for the web interface. The stress-test panel requires an explicit confirmation that the text uses a watermark you own or control. It previews controlled edits and before/after scores; it is not a third-party provenance-removal tool.
+Then open `http://127.0.0.1:8000` for the web interface. Both the stress test and the benchmark require explicit confirmation that you own or control the watermark. Direct API clients must send `authorized_self_test: true` as a JSON boolean to `/stress-test` and `/benchmark`. It previews controlled edits and before/after scores; it is not a third-party provenance-removal tool.
 
 The `/generate` endpoint downloads the selected Hugging Face model on first use. For a lightweight local smoke test, call `/health`; for actual detection and benchmarking, the tokenizer for `model_name` must be available locally or downloadable.
 
